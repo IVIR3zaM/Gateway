@@ -1,0 +1,27 @@
+name: Diagnose Cloudflare token
+
+# One-off, read-only. Prints only HTTP status codes. Run manually, then delete this file.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Cloudflare token
+        env:
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ vars.R2_ACCOUNT_ID }}
+        run: |
+          set -eu
+          code() { curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $CF" "https://api.cloudflare.com/client/v4$1"; }
+          echo "token verify (user):    $(code /user/tokens/verify)"
+          echo "token verify (account): $(code /accounts/$ACCOUNT/tokens/verify)"
+          echo "list R2 buckets:        $(code /accounts/$ACCOUNT/r2/buckets)   (200 = R2 access)"
+          echo "list API tokens:        $(code /accounts/$ACCOUNT/tokens)   (200 = can mint account tokens)"
+          echo "list user tokens:       $(code /user/tokens)   (200 = can mint user tokens)"
